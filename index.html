@@ -78,6 +78,10 @@ nav button.on .dot{background:var(--oliva)}
 .pag{display:none}.pag.on{display:block}
 .linha{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .acoes{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.graf{background:#fff;border:1px solid #efe8d8;border-radius:16px;padding:14px;margin:10px 0;box-shadow:0 6px 14px rgba(160,130,90,.10)}
+.graf h3{font-size:16px;color:var(--vinho2);margin-bottom:2px}
+.graf .sub2{font-size:12.5px;color:var(--mut);margin-bottom:8px}
+.fin-cards{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
 .rodape{text-align:center;color:var(--mut);font-size:12px;margin:22px 0 4px}
 dialog{border:1px solid var(--lin);border-radius:16px;padding:18px;width:min(92vw,420px);margin:auto}
 dialog::backdrop{background:rgba(60,50,20,.45)}
@@ -136,14 +140,25 @@ dialog::backdrop{background:rgba(60,50,20,.45)}
     <h2><span class="folha">❧</span> Reposições pendentes</h2>
     <div id="repos"></div>
   </section>
-  <!-- CAIXA -->
+  <!-- FINANCEIRO -->
   <section id="pg-caixa" class="pag">
-    <div class="linha"><h2><span class="folha">❧</span> Caixa</h2><button onclick="abrirCaixa()">+ Lançamento</button></div>
-    <div class="cards" style="grid-template-columns:1fr 1fr">
-      <div class="card"><b id="cx-in">R$ 0</b><span>Entradas (mês)</span></div>
-      <div class="card"><b id="cx-out">R$ 0</b><span>Saídas (mês)</span></div>
+    <div class="linha"><h2><span class="folha">❧</span> Financeiro</h2><button onclick="abrirCaixa()">+ Lançamento</button></div>
+    <div class="resumo" style="margin-top:4px">
+      <button class="seta e" onclick="mudarMesFin(-1)" aria-label="Mês anterior">‹</button>
+      <div class="rot">Fluxo de caixa de</div>
+      <div class="mes" id="fin-mes">dezembro de 2026</div>
+      <button class="seta d" onclick="mudarMesFin(1)" aria-label="Próximo mês">›</button>
     </div>
-    <div id="caixa" style="margin-top:10px"></div>
+    <div class="fin-cards">
+      <div class="card"><b id="fin-rec" style="color:var(--ok)">R$ 0</b><span>Recebido</span></div>
+      <div class="card c2"><b id="fin-arec">R$ 0</b><span>A receber (em aberto)</span></div>
+      <div class="card"><b id="fin-desp" style="color:var(--warn)">R$ 0</b><span>Despesas</span></div>
+      <div class="card c3"><b id="fin-saldo">R$ 0</b><span>Saldo do mês</span></div>
+    </div>
+    <div class="graf"><h3>Receita ao longo do período</h3><div class="sub2">Valores recebidos por dia no mês selecionado.</div><div id="graf-receita"></div></div>
+    <div class="graf"><h3>Cobranças do mês</h3><div class="sub2">Quanto das mensalidades já foi pago e quanto falta.</div><div id="graf-cobr"></div></div>
+    <h2><span class="folha">❧</span> Movimentações</h2>
+    <div id="caixa"></div>
   </section>
 </main>
 <nav>
@@ -151,7 +166,7 @@ dialog::backdrop{background:rgba(60,50,20,.45)}
   <button data-pg="alunos"><span class="nico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.8-3.2 2.9-5 5.5-5s4.7 1.8 5.5 5"/><circle cx="17" cy="9" r="2.6"/><path d="M15.5 14.2c2.3.2 4.1 1.8 4.9 4.3"/></svg></span>Alunos<span class="dot"></span></button>
   <button data-pg="pag"><span class="nico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="18" height="13" rx="2.5"/><path d="M3 10h18M16 15h2"/></svg></span>Pagamentos<span class="dot"></span></button>
   <button data-pg="freq"><span class="nico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3.5" y="5" width="17" height="16" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4M9 16.5l2 2 4-4.5"/></svg></span>Frequência<span class="dot"></span></button>
-  <button data-pg="caixa"><span class="nico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg></span>Caixa<span class="dot"></span></button>
+  <button data-pg="caixa"><span class="nico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg></span>Financeiro<span class="dot"></span></button>
 </nav>
 
 <dialog id="dlg-aluno">
@@ -178,6 +193,7 @@ const K='corpoemente-v1';
 let db=JSON.parse(localStorage.getItem(K)||'{"alunos":[],"pagamentos":[],"freq":[],"caixa":[]}');
 let editId=null;
 let mesResumo=new Date(); mesResumo.setDate(1);
+let mesFin=new Date(); mesFin.setDate(1);
 const mesesBR=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
 const mesesCurto=['01','02','03','04','05','06','07','08','09','10','11','12'];
 const dlgA=document.getElementById('dlg-aluno'), dlgC=document.getElementById('dlg-caixa');
@@ -196,6 +212,34 @@ function irPara(pg){
 }
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>irPara(b.dataset.pg));
 function mudarMes(d){mesResumo.setMonth(mesResumo.getMonth()+d);render()}
+function mudarMesFin(d){mesFin.setMonth(mesFin.getMonth()+d);render()}
+function renderFin(){
+  const chave=mesFin.getFullYear()+'-'+String(mesFin.getMonth()+1).padStart(2,'0');
+  $('fin-mes').textContent=mesesBR[mesFin.getMonth()]+' de '+mesFin.getFullYear();
+  const ent=db.caixa.filter(c=>c.mes===chave&&c.tipo==='entrada').reduce((s,c)=>s+c.valor,0);
+  const sai=db.caixa.filter(c=>c.mes===chave&&c.tipo==='saida').reduce((s,c)=>s+c.valor,0);
+  const arec=db.pagamentos.filter(p=>p.mes===chave&&!p.pago).reduce((s,p)=>s+Number(p.valor||0),0);
+  $('fin-rec').textContent=brl(ent); $('fin-desp').textContent=brl(sai); $('fin-arec').textContent=brl(arec); $('fin-saldo').textContent=brl(ent-sai);
+  const dias=new Date(mesFin.getFullYear(),mesFin.getMonth()+1,0).getDate();
+  const porDia=Array(dias).fill(0);
+  db.caixa.filter(c=>c.mes===chave&&c.tipo==='entrada').forEach(c=>{const d=parseInt((c.data||'').slice(8,10));if(d>=1&&d<=dias)porDia[d-1]+=c.valor});
+  const max=Math.max(...porDia,0);
+  if(max<=0){$('graf-receita').innerHTML='<div class="vazio">Sem dados neste período</div>'}
+  else{
+    const W=320,H=110,base=92,bw=W/dias;
+    let bars='';
+    porDia.forEach((v,i)=>{if(v>0){const bh=Math.max(4,(v/max)*(base-14));bars+='<rect x="'+(i*bw+1.5).toFixed(1)+'" y="'+(base-bh)+'" width="'+(bw-3).toFixed(1)+'" height="'+bh+'" rx="2" fill="#6b7c3f"><title>Dia '+(i+1)+': '+brl(v)+'</title></rect>'}});
+    let rot='';[1,Math.ceil(dias/2),dias].forEach(d=>{rot+='<text x="'+((d-0.5)*bw)+'" y="106" font-size="8" fill="#8a8272" text-anchor="middle">'+d+'</text>'});
+    $('graf-receita').innerHTML='<svg viewBox="0 0 320 110" style="width:100%"><line x1="0" y1="92" x2="320" y2="92" stroke="#e7ddc8"/>'+bars+rot+'</svg><div class="sub2" style="text-align:center">Total recebido: '+brl(ent)+'</div>';
+  }
+  const pags=db.pagamentos.filter(p=>p.mes===chave);
+  const pago=pags.filter(p=>p.pago).reduce((s,p)=>s+Number(p.valor||0),0), aberto=pags.filter(p=>!p.pago).reduce((s,p)=>s+Number(p.valor||0),0), tot=pago+aberto;
+  if(tot<=0){$('graf-cobr').innerHTML='<div class="vazio">Nenhuma cobrança neste mês. Gere em Pagamentos.</div>'}
+  else{
+    const pct=Math.round(pago/tot*100), C=(2*Math.PI*34).toFixed(1), off=(C*(1-pago/tot)).toFixed(1);
+    $('graf-cobr').innerHTML='<div style="display:flex;align-items:center;gap:14px"><svg width="92" height="92" viewBox="0 0 92 92"><circle cx="46" cy="46" r="34" fill="none" stroke="#f3e3d3" stroke-width="13"/><circle cx="46" cy="46" r="34" fill="none" stroke="#6b7c3f" stroke-width="13" stroke-dasharray="'+C+'" stroke-dashoffset="'+off+'" transform="rotate(-90 46 46)" stroke-linecap="round"/><text x="46" y="51" font-size="16" font-weight="bold" fill="#40202b" text-anchor="middle">'+pct+'%</text></svg><div style="font-size:13.5px"><div>● <span style="color:var(--oliva2)">Pago: '+brl(pago)+'</span></div><div>● <span style="color:var(--terra)">Em aberto: '+brl(aberto)+'</span></div><div style="color:var(--mut)">Total do mês: '+brl(tot)+'</div></div></div>';
+  }
+}
 function renderResumo(ativos){
   const chave=mesResumo.getFullYear()+'-'+String(mesResumo.getMonth()+1).padStart(2,'0');
   $('resumo-mes').textContent=mesesBR[mesResumo.getMonth()]+' de '+mesResumo.getFullYear();
@@ -221,9 +265,9 @@ function render(){
   $('freq').innerHTML=ativos.length?ativos.map(a=>{const f=db.freq.find(x=>x.alunoId===a.id&&x.data===hj);return `<div class="item"><div class="linha"><span class="t">${esc(a.nome)}</span>${f?`<span class="selo ${f.status==='falta'?'falta':'pago'}">${f.status==='falta'?'Falta':'Presença'}</span>`:''}</div><div class="acoes"><button class="peq" onclick="marcar('${a.id}','presenca')">Presença</button><button class="peq sec" onclick="marcar('${a.id}','falta')">Falta</button></div></div>`}).join(''):'<div class="vazio">Cadastre alunos primeiro.</div>';
   const repos=db.freq.filter(f=>f.status==='falta'&&!f.reposta);
   $('repos').innerHTML=repos.length?repos.map(f=>{const a=db.alunos.find(x=>x.id===f.alunoId);return `<div class="item"><div class="linha"><span class="t">${esc(a?a.nome:'Aluno')}</span><span class="selo falta">Reposição pendente</span></div><div class="d">Falta em ${f.data.split('-').reverse().join('/')}</div><div class="acoes"><button class="peq" onclick="repor('${f.id}')">Marcar reposição feita</button><button class="peq sec" onclick="agendarReposicao('${f.id}')">Agendar reposição</button></div></div>`}).join(''):'<div class="vazio">Nenhuma reposição pendente.</div>';
-  const m=mesISO(), ent=db.caixa.filter(c=>c.mes===m&&c.tipo==='entrada').reduce((s,c)=>s+c.valor,0), sai=db.caixa.filter(c=>c.mes===m&&c.tipo==='saida').reduce((s,c)=>s+c.valor,0);
-  $('cx-in').textContent=brl(ent); $('cx-out').textContent=brl(sai);
-  $('caixa').innerHTML=db.caixa.length?[...db.caixa].sort((x,y)=>y.data.localeCompare(x.data)).slice(0,30).map(c=>`<div class="item"><div class="linha"><span class="t">${esc(c.desc)}</span><span class="selo ${c.tipo==='entrada'?'pago':'falta'}">${c.tipo==='entrada'?'+':'−'} ${brl(c.valor)}</span></div><div class="d">${c.data.split('-').reverse().join('/')}${c.repostaPara?' · reposição de '+esc(c.repostaPara):''}</div></div>`).join(''):'<div class="vazio">Nenhum lançamento no caixa.</div>';
+  renderFin();
+  const mF=mesFin.getFullYear()+'-'+String(mesFin.getMonth()+1).padStart(2,'0');
+  $('caixa').innerHTML=db.caixa.length?[...db.caixa].filter(c=>c.mes===mF).sort((x,y)=>y.data.localeCompare(x.data)).slice(0,30).map(c=>`<div class="item"><div class="linha"><span class="t">${esc(c.desc)}</span><span class="selo ${c.tipo==='entrada'?'pago':'falta'}">${c.tipo==='entrada'?'+':'−'} ${brl(c.valor)}</span></div><div class="d">${c.data.split('-').reverse().join('/')}${c.repostaPara?' · reposição de '+esc(c.repostaPara):''}</div></div>`).join(''):'<div class="vazio">Nenhum lançamento neste mês.</div>';
 }
 function abrirAluno(id){editId=id||null;const a=db.alunos.find(x=>x.id===id);$('da-tit').textContent=a?'Editar aluno':'Novo aluno';$('a-nome').value=a?a.nome:'';$('a-tel').value=a?a.tel||'':'';$('a-plano').value=a?a.plano||'':'';$('a-valor').value=a?String(a.valor).replace('.',','):'';$('a-venc').value=a?a.venc||10:10;$('a-dias').value=a?a.dias||'':'';dlgA.showModal()}
 function salvarAluno(){const nome=$('a-nome').value.trim();if(!nome){alert('Informe o nome.');return}const dados={nome,tel:$('a-tel').value.trim(),plano:$('a-plano').value.trim(),valor:parseV($('a-valor').value),venc:parseInt($('a-venc').value)||10,dias:$('a-dias').value.trim()};if(editId){Object.assign(db.alunos.find(x=>x.id===editId),dados)}else{db.alunos.push({id:uid(),ativo:true,...dados})}dlgA.close();save()}
