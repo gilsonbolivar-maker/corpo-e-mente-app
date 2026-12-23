@@ -120,7 +120,7 @@ dialog::backdrop{background:rgba(60,50,20,.45)}
     </div>
     <h2>Em aberto neste mês</h2>
     <div id="abertos"></div>
-    <div class="rodape">Corpo &amp; Mente — Saúde Integrativa<br>Versão 2.1.0</div>
+    <div class="rodape">Corpo &amp; Mente — Saúde Integrativa<br>Versão 2.2.0</div>
   </section>
   <!-- ALUNOS -->
   <section id="pg-alunos" class="pag">
@@ -159,7 +159,7 @@ dialog::backdrop{background:rgba(60,50,20,.45)}
     <div class="graf"><h3>Cobranças do mês</h3><div class="sub2">Quanto das mensalidades já foi pago e quanto falta.</div><div id="graf-cobr"></div></div>
     <h2><span class="folha">❧</span> Movimentações</h2>
     <div id="caixa"></div>
-    <div class="rodape">Versão 2.1.0</div>
+    <div class="rodape">Versão 2.2.0</div>
   </section>
 </main>
 <nav>
@@ -174,10 +174,28 @@ dialog::backdrop{background:rgba(60,50,20,.45)}
   <h2 id="da-tit">Novo aluno</h2>
   <label>Nome</label><input id="a-nome">
   <label>Telefone (opcional)</label><input id="a-tel">
-  <label>Plano</label><input id="a-plano" placeholder="Ex.: Pilates 2x por semana">
+  <label>Plano</label><select id="a-plano">
+    <option value="Pilates 1x por semana">Pilates 1x por semana</option>
+    <option value="Pilates 2x por semana" selected>Pilates 2x por semana</option>
+    <option value="Pilates 3x por semana">Pilates 3x por semana</option>
+    <option value="Fisioterapia">Fisioterapia</option>
+    <option value="Osteopatia">Osteopatia</option>
+    <option value="Aula avulsa">Aula avulsa</option>
+    <option value="Outro">Outro</option>
+  </select>
   <label>Mensalidade (R$)</label><input id="a-valor" inputmode="decimal" placeholder="200,00">
-  <label>Dia de vencimento</label><input id="a-venc" type="number" min="1" max="31" value="10">
-  <label>Dias de aula</label><input id="a-dias" placeholder="Ex.: Segunda e Quarta, 8h">
+  <label>Data de vencimento</label><input id="a-venc" type="date" onchange="mostrarFeriados()">
+  <div id="a-feriados" style="font-size:12.5px;color:var(--mut);margin:-4px 0 10px"></div>
+  <label>Dias de aula</label>
+  <div id="a-dias-semana" style="display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px">
+    <label style="font-size:13.5px;color:var(--txt)"><input type="checkbox" value="Segunda" style="width:auto;margin:0 3px 0 0">Seg</label>
+    <label style="font-size:13.5px;color:var(--txt)"><input type="checkbox" value="Terça" style="width:auto;margin:0 3px 0 0">Ter</label>
+    <label style="font-size:13.5px;color:var(--txt)"><input type="checkbox" value="Quarta" style="width:auto;margin:0 3px 0 0">Qua</label>
+    <label style="font-size:13.5px;color:var(--txt)"><input type="checkbox" value="Quinta" style="width:auto;margin:0 3px 0 0">Qui</label>
+    <label style="font-size:13.5px;color:var(--txt)"><input type="checkbox" value="Sexta" style="width:auto;margin:0 3px 0 0">Sex</label>
+    <label style="font-size:13.5px;color:var(--txt)"><input type="checkbox" value="Sábado" style="width:auto;margin:0 3px 0 0">Sáb</label>
+  </div>
+  <label>Horário da aula</label><input id="a-hora" type="time">
   <div class="acoes"><button onclick="salvarAluno()">Salvar</button><button class="sec" onclick="dlgA.close()">Cancelar</button></div>
 </dialog>
 
@@ -258,7 +276,7 @@ function render(){
   $('hoje').innerHTML=fHoje.length?fHoje.map(f=>{const a=db.alunos.find(x=>x.id===f.alunoId);return `<div class="item"><span class="t">${esc(a?a.nome:'Aluno')}</span> <span class="selo ${f.status==='falta'?'falta':'pago'}">${f.status==='falta'?'Falta':'Presença'}</span></div>`}).join(''):'<div class="txt">Nenhuma presença marcada para hoje ainda.</div>';
   const abertosMes=db.pagamentos.filter(p=>!p.pago&&p.mes===mesISO());
   $('abertos').innerHTML=abertosMes.length?abertosMes.slice(0,8).map(p=>{const a=db.alunos.find(x=>x.id===p.alunoId);return `<div class="item"><div class="linha"><span class="t">${esc(a?a.nome:'Aluno')}</span><span class="selo">Em aberto</span></div><div class="d">${brl(p.valor)}</div></div>`}).join(''):'<div class="vazio-card">'+GUIRLANDA+'Nenhuma cobrança em aberto neste mês.</div>';
-  $('alunos').innerHTML=db.alunos.length?db.alunos.map(a=>`<div class="item"><div class="linha"><span class="t">${esc(a.nome)}</span><span class="selo">${a.ativo===false?'Inativo':'Ativo'}</span></div><div class="d">${esc(a.plano||'')} · vencimento dia ${a.venc||10}${a.dias?' · '+esc(a.dias):''}</div><div class="acoes"><button class="peq sec" onclick="abrirAluno('${a.id}')">Editar</button><button class="peq sec" onclick="alternarAluno('${a.id}')">${a.ativo===false?'Ativar':'Inativar'}</button><button class="peq sec" onclick="excluirAluno('${a.id}')">Excluir</button></div></div>`).join(''):'<div class="vazio">Nenhum aluno cadastrado ainda.</div>';
+  $('alunos').innerHTML=db.alunos.length?db.alunos.map(a=>`<div class="item"><div class="linha"><span class="t">${esc(a.nome)}</span><span class="selo">${a.ativo===false?'Inativo':'Ativo'}</span></div><div class="d">${esc(a.plano||'')} · vencimento ${a.vencData?a.vencData.split('-').reverse().join('/'):'dia '+(a.venc||10)}${a.dias?' · '+esc(a.dias):''}</div><div class="acoes"><button class="peq sec" onclick="abrirAluno('${a.id}')">Editar</button><button class="peq sec" onclick="alternarAluno('${a.id}')">${a.ativo===false?'Ativar':'Inativar'}</button><button class="peq sec" onclick="excluirAluno('${a.id}')">Excluir</button></div></div>`).join(''):'<div class="vazio">Nenhum aluno cadastrado ainda.</div>';
   const prox=new Date(); prox.setMonth(prox.getMonth()+1);
   const prev=ativos.reduce((s,a)=>s+Number(a.valor||0),0);
   $('previsao').textContent='Previsibilidade do próximo mês ('+(prox.getMonth()+1)+'/'+prox.getFullYear()+'): '+brl(prev)+' a receber dos alunos ativos.';
@@ -270,8 +288,10 @@ function render(){
   const mF=mesFin.getFullYear()+'-'+String(mesFin.getMonth()+1).padStart(2,'0');
   $('caixa').innerHTML=db.caixa.length?[...db.caixa].filter(c=>c.mes===mF).sort((x,y)=>y.data.localeCompare(x.data)).slice(0,30).map(c=>`<div class="item"><div class="linha"><span class="t">${esc(c.desc)}</span><span class="selo ${c.tipo==='entrada'?'pago':'falta'}">${c.tipo==='entrada'?'+':'−'} ${brl(c.valor)}</span></div><div class="d">${c.data.split('-').reverse().join('/')}${c.repostaPara?' · reposição de '+esc(c.repostaPara):''}</div></div>`).join(''):'<div class="vazio">Nenhum lançamento neste mês.</div>';
 }
-function abrirAluno(id){editId=id||null;const a=db.alunos.find(x=>x.id===id);$('da-tit').textContent=a?'Editar aluno':'Novo aluno';$('a-nome').value=a?a.nome:'';$('a-tel').value=a?a.tel||'':'';$('a-plano').value=a?a.plano||'':'';$('a-valor').value=a?String(a.valor).replace('.',','):'';$('a-venc').value=a?a.venc||10:10;$('a-dias').value=a?a.dias||'':'';dlgA.showModal()}
-function salvarAluno(){const nome=$('a-nome').value.trim();if(!nome){alert('Informe o nome.');return}const dados={nome,tel:$('a-tel').value.trim(),plano:$('a-plano').value.trim(),valor:parseV($('a-valor').value),venc:parseInt($('a-venc').value)||10,dias:$('a-dias').value.trim()};if(editId){Object.assign(db.alunos.find(x=>x.id===editId),dados)}else{db.alunos.push({id:uid(),ativo:true,...dados})}dlgA.close();save()}
+const FERIADOS={'2026-01-01':'Confraternização Universal','2026-02-16':'Carnaval','2026-02-17':'Carnaval','2026-02-18':'Quarta-feira de Cinzas','2026-04-03':'Sexta-feira Santa','2026-04-21':'Tiradentes','2026-05-01':'Dia do Trabalho','2026-06-04':'Corpus Christi','2026-09-07':'Independência','2026-10-12':'Nossa Senhora Aparecida','2026-11-02':'Finados','2026-11-15':'Proclamação da República','2026-11-20':'Consciência Negra','2026-12-25':'Natal','2027-01-01':'Confraternização Universal','2027-02-08':'Carnaval','2027-02-09':'Carnaval','2027-02-10':'Quarta-feira de Cinzas','2027-03-26':'Sexta-feira Santa','2027-04-21':'Tiradentes','2027-05-01':'Dia do Trabalho','2027-05-27':'Corpus Christi','2027-09-07':'Independência','2027-10-12':'Nossa Senhora Aparecida','2027-11-02':'Finados','2027-11-15':'Proclamação da República','2027-11-20':'Consciência Negra','2027-12-25':'Natal'};
+function mostrarFeriados(){const v=$('a-venc').value,box=$('a-feriados');if(!v){box.innerHTML='';return}const mes=v.slice(0,7);const lista=Object.keys(FERIADOS).filter(k=>k.startsWith(mes));let txt=lista.length?('Feriados de '+mesesBR[parseInt(mes.slice(5,7))-1]+': '+lista.map(k=>k.slice(8,10)+'/'+k.slice(5,7)+' — '+FERIADOS[k]).join(' · ')):'Sem feriados nacionais neste mês.';if(FERIADOS[v])txt+='<br><b style="color:var(--warn)">Atenção: o vencimento cai no feriado '+FERIADOS[v]+'.</b>';box.innerHTML=txt}
+function abrirAluno(id){editId=id||null;const a=db.alunos.find(x=>x.id===id);$('da-tit').textContent=a?'Editar aluno':'Novo aluno';$('a-nome').value=a?a.nome:'';$('a-tel').value=a?a.tel||'':'';if(a&&a.plano)$('a-plano').value=a.plano;$('a-valor').value=a?String(a.valor).replace('.',','):'';const hj=new Date();let dv=a&&a.vencData?a.vencData:hj.getFullYear()+'-'+String(hj.getMonth()+1).padStart(2,'0')+'-'+String(a?a.venc||10:10).padStart(2,'0');$('a-venc').value=dv;document.querySelectorAll('#a-dias-semana input').forEach(c=>{c.checked=a?a.dias&&a.dias.includes(c.value):false});$('a-hora').value=a&&a.hora?a.hora:'';mostrarFeriados();dlgA.showModal()}
+function salvarAluno(){const nome=$('a-nome').value.trim();if(!nome){alert('Informe o nome.');return}const dv=$('a-venc').value;const sels=[...document.querySelectorAll('#a-dias-semana input:checked')].map(c=>c.value);const hora=$('a-hora').value;const diasTxt=(sels.join(' e ')+(hora?' · '+hora:''));const dados={nome,tel:$('a-tel').value.trim(),plano:$('a-plano').value,valor:parseV($('a-valor').value),venc:dv?parseInt(dv.slice(8,10)):10,vencData:dv,dias:diasTxt,hora};if(editId){Object.assign(db.alunos.find(x=>x.id===editId),dados)}else{db.alunos.push({id:uid(),ativo:true,...dados})}dlgA.close();save()}
 function alternarAluno(id){const a=db.alunos.find(x=>x.id===id);a.ativo=a.ativo===false?true:false;save()}
 function excluirAluno(id){if(confirm('Excluir este aluno?')){db.alunos=db.alunos.filter(x=>x.id!==id);save()}}
 function gerarCobrancas(){const m=mesISO();let n=0;db.alunos.filter(a=>a.ativo!==false).forEach(a=>{if(!db.pagamentos.some(p=>p.alunoId===a.id&&p.mes===m)){db.pagamentos.push({id:uid(),alunoId:a.id,mes:m,valor:Number(a.valor||0),pago:false});n++}});alert(n?n+' cobrança(s) gerada(s) para '+m+'.':'As cobranças deste mês já foram geradas.');save()}
