@@ -90,7 +90,7 @@ dialog::backdrop{background:rgba(60,50,20,.45)}
 </head>
 <body>
 <header>
-  <div style="text-align:right;font-size:11px;color:var(--mut);margin-bottom:2px">Versão 2.2.3</div>
+  <div style="text-align:right;font-size:11px;color:var(--mut);margin-bottom:2px">Versão 2.2.4</div>
   <div class="medalhao"><svg viewBox="0 0 100 100" aria-hidden="true"><g fill="none" stroke="#6b7c3f" stroke-width="3" stroke-linecap="round"><path d="M50 7a43 43 0 1 0 43 43"/><path d="M50 7a43 43 0 0 1 31 13"/></g><g fill="#6b7c3f"><ellipse cx="21" cy="29" rx="5" ry="9" transform="rotate(-35 21 29)"/><ellipse cx="15" cy="50" rx="5" ry="9" transform="rotate(-80 15 50)"/><ellipse cx="23" cy="71" rx="5" ry="9" transform="rotate(-125 23 71)"/><ellipse cx="41" cy="85" rx="5" ry="9" transform="rotate(-160 41 85)"/><ellipse cx="65" cy="85" rx="5" ry="9" transform="rotate(160 65 85)"/><ellipse cx="81" cy="69" rx="5" ry="9" transform="rotate(125 81 69)"/><ellipse cx="87" cy="46" rx="5" ry="9" transform="rotate(85 87 46)"/><ellipse cx="77" cy="25" rx="5" ry="9" transform="rotate(40 77 25)"/><ellipse cx="58" cy="13" rx="5" ry="9" transform="rotate(15 58 13)"/></g><g fill="#7a2140"><path d="M50 88l-9-6c1 5 4 8 9 9z"/><path d="M50 88l9-6c-1 5-4 8-9 9z"/><circle cx="50" cy="88" r="2.6"/></g></svg></div>
   <div class="marca">Corpo &amp; Mente</div>
   <div class="sub">Saúde Integrativa</div>
@@ -122,7 +122,7 @@ dialog::backdrop{background:rgba(60,50,20,.45)}
     </div>
     <h2>Em aberto neste mês</h2>
     <div id="abertos"></div>
-    <div class="rodape">Corpo &amp; Mente — Saúde Integrativa<br>Versão 2.2.3</div>
+    <div class="rodape">Corpo &amp; Mente — Saúde Integrativa<br>Versão 2.2.4</div>
   </section>
   <!-- ALUNOS -->
   <section id="pg-alunos" class="pag">
@@ -152,17 +152,23 @@ dialog::backdrop{background:rgba(60,50,20,.45)}
       <button class="seta d" onclick="mudarMesFin(1)" aria-label="Próximo mês">›</button>
     </div>
     <div class="fin-cards">
-      <div class="card"><b id="fin-rec" style="color:var(--ok)">R$ 0</b><span>Recebido</span></div>
-      <div class="card c2"><b id="fin-arec">R$ 0</b><span>A receber (em aberto)</span></div>
-      <div class="card"><b id="fin-desp" style="color:var(--warn)">R$ 0</b><span>Despesas</span></div>
-      <div class="card c3"><b id="fin-saldo">R$ 0</b><span>Saldo do mês</span></div>
+      <div class="card" style="cursor:pointer" onclick="mostrarDetalhes('recebido')"><b id="fin-rec" style="color:var(--ok)">R$ 0</b><span>Recebido</span></div>
+      <div class="card c2" style="cursor:pointer" onclick="mostrarDetalhes('areceber')"><b id="fin-arec">R$ 0</b><span>A receber (em aberto)</span></div>
+      <div class="card" style="cursor:pointer" onclick="mostrarDetalhes('despesas')"><b id="fin-desp" style="color:var(--warn)">R$ 0</b><span>Despesas</span></div>
+      <div class="card c3" style="cursor:pointer" onclick="mostrarDetalhes('saldo')"><b id="fin-saldo">R$ 0</b><span>Saldo do mês</span></div>
     </div>
+    <p style="text-align:center;font-size:12px;color:var(--mut);margin-top:6px">Toque num cartão para ver os detalhes</p>
     <div class="graf"><h3>Receita ao longo do período</h3><div class="sub2">Valores recebidos por dia no mês selecionado.</div><div id="graf-receita"></div></div>
     <div class="graf"><h3>Cobranças do mês</h3><div class="sub2">Quanto das mensalidades já foi pago e quanto falta.</div><div id="graf-cobr"></div></div>
     <h2><span class="folha">❧</span> Movimentações</h2>
     <div id="caixa"></div>
-    <div class="rodape">Versão 2.2.3</div>
+    <div class="rodape">Versão 2.2.4</div>
   </section>
+<dialog id="dlg-det">
+  <h2 id="det-tit">Detalhes</h2>
+  <div id="det-lista"></div>
+  <div class="acoes"><button class="sec" onclick="document.getElementById('dlg-det').close()">Fechar</button></div>
+</dialog>
 </main>
 <nav>
   <button data-pg="inicio" class="on"><span class="nico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg></span>Início<span class="dot"></span></button>
@@ -301,6 +307,20 @@ function alternarPag(id){const p=db.pagamentos.find(x=>x.id===id);p.pago=!p.pago
 function marcar(alunoId,status){const hj=hojeISO();let f=db.freq.find(x=>x.alunoId===alunoId&&x.data===hj);if(f){f.status=status;if(status==='presenca')f.reposta=true}else{db.freq.push({id:uid(),alunoId,data:hj,status,reposta:status==='presenca'})}save()}
 function repor(id){const f=db.freq.find(x=>x.id===id);f.reposta=true;save()}
 function agendarReposicao(id){const f=db.freq.find(x=>x.id===id);const a=db.alunos.find(x=>x.id===f.alunoId);const quando=prompt('Agendar reposição de '+(a?a.nome:'aluno')+' para qual data? (AAAA-MM-DD)',hojeISO());if(!quando)return;f.reposta=true;f.reposicaoAgendada=quando;db.caixa.push({id:uid(),tipo:'entrada',desc:'Reposição agendada '+(a?a.nome:'')+' p/ '+quando.split('-').reverse().join('/'),valor:0,data:hojeISO(),mes:mesISO(),repostaPara:quando});save();alert('Reposição agendada para '+quando.split('-').reverse().join('/')+'.')}
+function mostrarDetalhes(tipo){
+  const chave=mesFin.getFullYear()+'-'+String(mesFin.getMonth()+1).padStart(2,'0');
+  const nomeMes=mesesBR[mesFin.getMonth()]+' de '+mesFin.getFullYear();
+  const tit={recebido:'Recebido — ',areceber:'A receber — ',despesas:'Despesas — ',saldo:'Saldo — '}[tipo]+nomeMes;
+  $('det-tit').textContent=tit;
+  const fmtD=d=>(d||'').split('-').reverse().join('/');
+  let itens=[], total=0;
+  if(tipo==='recebido'){itens=db.caixa.filter(c=>c.mes===chave&&c.tipo==='entrada').map(c=>({t:c.desc,d:fmtD(c.data),v:c.valor}));total=itens.reduce((s,i)=>s+i.v,0)}
+  if(tipo==='despesas'){itens=db.caixa.filter(c=>c.mes===chave&&c.tipo==='saida').map(c=>({t:c.desc,d:fmtD(c.data),v:c.valor}));total=itens.reduce((s,i)=>s+i.v,0)}
+  if(tipo==='areceber'){itens=db.pagamentos.filter(p=>p.mes===chave&&!p.pago).map(p=>{const a=db.alunos.find(x=>x.id===p.alunoId);return{t:a?a.nome:'Aluno',d:'Mensalidade '+p.mes.split('-').reverse().join('/'),v:Number(p.valor||0)}});total=itens.reduce((s,i)=>s+i.v,0)}
+  if(tipo==='saldo'){const e=db.caixa.filter(c=>c.mes===chave&&c.tipo==='entrada').reduce((s,c)=>s+c.valor,0), s2=db.caixa.filter(c=>c.mes===chave&&c.tipo==='saida').reduce((s,c)=>s+c.valor,0);itens=db.caixa.filter(c=>c.mes===chave).sort((x,y)=>x.data.localeCompare(y.data)).map(c=>({t:(c.tipo==='entrada'?'+ ':'− ')+c.desc,d:fmtD(c.data),v:c.valor}));total=e-s2}
+  $('det-lista').innerHTML=(itens.length?itens.map(i=>'<div class="item"><div class="linha"><span class="t">'+esc(i.t)+'</span><b>'+brl(i.v)+'</b></div><div class="d">'+esc(i.d)+'</div></div>').join(''):'<div class="vazio">Nada por aqui neste mês.</div>')+'<p style="text-align:right;font-weight:bold;margin-top:6px">Total: '+brl(total)+'</p>';
+  document.getElementById('dlg-det').showModal();
+}
 function abrirCaixa(){$('c-desc').value='';$('c-valor').value='';dlgC.showModal()}
 function salvarCaixa(){const valor=parseV($('c-valor').value);if(!valor){alert('Informe o valor.');return}db.caixa.push({id:uid(),tipo:$('c-tipo').value,desc:$('c-desc').value.trim()||'Lançamento',valor,data:hojeISO(),mes:mesISO()});dlgC.close();save()}
 function autoGerar(){const m=mesISO();let mudou=false;db.alunos.filter(a=>a.ativo!==false).forEach(a=>{if(!db.pagamentos.some(p=>p.alunoId===a.id&&p.mes===m)){db.pagamentos.push({id:uid(),alunoId:a.id,mes:m,valor:Number(a.valor||0),pago:false});mudou=true}});if(mudou)localStorage.setItem(K,JSON.stringify(db))}
