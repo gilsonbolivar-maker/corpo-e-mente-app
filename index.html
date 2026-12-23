@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Corpo &amp; Mente — Saúde Integrativa</title>
+<meta name="theme-color" content="#7a2233">
+<style>
+:root{--vinho:#7a2233;--vinho2:#5d1826;--rosa:#fbeef1;--rosa2:#f6d9df;--card:#fff8f9;--txt:#3a2126;--mut:#8a6a70;--ok:#2e7d4f;--warn:#b3541e;--lin:#eccdd3}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Georgia,'Times New Roman',serif;background:var(--rosa);color:var(--txt);padding-bottom:86px}
+header{background:linear-gradient(160deg,var(--vinho),var(--vinho2));color:#fff;padding:22px 18px 16px;text-align:center}
+header .marca{font-style:italic;font-size:30px;letter-spacing:.5px}
+header .sub{font-size:12px;text-transform:uppercase;letter-spacing:2px;opacity:.85;margin-top:2px}
+header .nome{font-size:13px;margin-top:6px;opacity:.9}
+main{max-width:560px;margin:0 auto;padding:14px}
+h2{font-size:17px;color:var(--vinho);margin:14px 0 8px}
+.cards{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.card{background:var(--card);border:1px solid var(--lin);border-radius:14px;padding:12px;text-align:center}
+.card b{display:block;font-size:24px;color:var(--vinho)}
+.card span{font-size:11px;color:var(--mut)}
+.item{background:var(--card);border:1px solid var(--lin);border-radius:14px;padding:12px;margin-bottom:8px}
+.item .t{font-weight:bold}
+.item .d{font-size:13px;color:var(--mut)}
+.selo{display:inline-block;font-size:11px;padding:2px 8px;border-radius:20px;background:var(--rosa2);color:var(--vinho)}
+.selo.pago{background:#dcefe2;color:var(--ok)} .selo.falta{background:#f7e3d3;color:var(--warn)}
+button{background:var(--vinho);color:#fff;border:0;border-radius:22px;padding:9px 16px;font-family:inherit;font-size:14px;cursor:pointer}
+button.sec{background:#fff;color:var(--vinho);border:1px solid var(--vinho)}
+button.peq{padding:5px 12px;font-size:12px}
+input,select{width:100%;padding:10px;border:1px solid var(--lin);border-radius:10px;margin:4px 0 10px;font-family:inherit;font-size:15px;background:#fff}
+label{font-size:13px;color:var(--mut)}
+nav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--lin);display:flex;z-index:9}
+nav button{flex:1;background:none;color:var(--mut);border-radius:0;padding:12px 2px;font-size:12px}
+nav button.on{color:var(--vinho);font-weight:bold}
+.pag{display:none}.pag.on{display:block}
+.linha{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.acoes{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.vazio{text-align:center;color:var(--mut);padding:22px 10px;font-size:14px}
+dialog{border:1px solid var(--lin);border-radius:16px;padding:18px;width:min(92vw,420px);margin:auto}
+dialog::backdrop{background:rgba(60,10,20,.45)}
+</style>
+</head>
+<body>
+<header>
+  <div class="marca">Corpo &amp; Mente</div>
+  <div class="sub">Saúde Integrativa</div>
+  <div class="nome">Marleide Souza · Fisioterapia e Osteopatia</div>
+</header>
+<main>
+  <!-- INÍCIO -->
+  <section id="pg-inicio" class="pag on">
+    <h2 id="saud">Olá, Marleide</h2>
+    <div class="cards">
+      <div class="card"><b id="c-alunos">0</b><span>Alunos ativos</span></div>
+      <div class="card"><b id="c-aberto">0</b><span>Cobranças em aberto</span></div>
+      <div class="card"><b id="c-repo">0</b><span>Reposições pendentes</span></div>
+    </div>
+    <h2>Aulas de hoje</h2>
+    <div id="hoje"></div>
+    <h2>Em aberto</h2>
+    <div id="abertos"></div>
+  </section>
+  <!-- ALUNOS -->
+  <section id="pg-alunos" class="pag">
+    <div class="linha"><h2>Alunos</h2><button onclick="abrirAluno()">+ Novo aluno</button></div>
+    <div id="alunos"></div>
+  </section>
+  <!-- PAGAMENTOS -->
+  <section id="pg-pag" class="pag">
+    <div class="linha"><h2>Pagamentos</h2><button onclick="gerarCobrancas()">Gerar cobranças do mês</button></div>
+    <p class="d" id="previsao" style="font-size:14px;color:var(--mut);margin-bottom:8px"></p>
+    <div id="pagamentos"></div>
+  </section>
+  <!-- FREQUÊNCIA -->
+  <section id="pg-freq" class="pag">
+    <h2>Frequência de hoje</h2>
+    <div id="freq"></div>
+    <h2>Reposições pendentes</h2>
+    <div id="repos"></div>
+  </section>
+  <!-- CAIXA -->
+  <section id="pg-caixa" class="pag">
+    <div class="linha"><h2>Caixa</h2><button onclick="abrirCaixa()">+ Lançamento</button></div>
+    <div class="cards" style="grid-template-columns:1fr 1fr">
+      <div class="card"><b id="cx-in">R$ 0</b><span>Entradas (mês)</span></div>
+      <div class="card"><b id="cx-out">R$ 0</b><span>Saídas (mês)</span></div>
+    </div>
+    <div id="caixa" style="margin-top:10px"></div>
+  </section>
+</main>
+<nav>
+  <button data-pg="inicio" class="on">Início</button>
+  <button data-pg="alunos">Alunos</button>
+  <button data-pg="pag">Pagamentos</button>
+  <button data-pg="freq">Frequência</button>
+  <button data-pg="caixa">Caixa</button>
+</nav>
+
+<dialog id="dlg-aluno">
+  <h2 id="da-tit">Novo aluno</h2>
+  <label>Nome</label><input id="a-nome">
+  <label>Telefone (opcional)</label><input id="a-tel">
+  <label>Plano</label><input id="a-plano" placeholder="Ex.: Pilates 2x por semana">
+  <label>Mensalidade (R$)</label><input id="a-valor" inputmode="decimal" placeholder="200,00">
+  <label>Dia de vencimento</label><input id="a-venc" type="number" min="1" max="31" value="10">
+  <label>Dias de aula</label><input id="a-dias" placeholder="Ex.: Segunda e Quarta, 8h">
+  <div class="acoes"><button onclick="salvarAluno()">Salvar</button><button class="sec" onclick="dlgA.close()">Cancelar</button></div>
+</dialog>
+
+<dialog id="dlg-caixa">
+  <h2>Novo lançamento</h2>
+  <label>Tipo</label><select id="c-tipo"><option value="entrada">Entrada</option><option value="saida">Saída</option></select>
+  <label>Descrição</label><input id="c-desc">
+  <label>Valor (R$)</label><input id="c-valor" inputmode="decimal" placeholder="100,00">
+  <div class="acoes"><button onclick="salvarCaixa()">Salvar</button><button class="sec" onclick="dlgC.close()">Cancelar</button></div>
+</dialog>
+
+<script>
+const K='corpoemente-v1';
+let db=JSON.parse(localStorage.getItem(K)||'{"alunos":[],"pagamentos":[],"freq":[],"caixa":[]}');
+let editId=null;
+const dlgA=document.getElementById('dlg-aluno'), dlgC=document.getElementById('dlg-caixa');
+const $=id=>document.getElementById(id);
+const hojeISO=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const mesISO=()=>hojeISO().slice(0,7);
+const brl=v=>'R$ '+Number(v||0).toFixed(2).replace('.',',').replace(/\B(?=(\d{3})+(?!\d))/g,'.');
+const parseV=s=>{s=String(s||'').replace(/[^\d,.-]/g,'').replace(/\./g,'').replace(',','.');const n=parseFloat(s);return isNaN(n)?0:n};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+function save(){localStorage.setItem(K,JSON.stringify(db));render()}
+function esc(s){return String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('nav button').forEach(x=>x.classList.remove('on'));b.classList.add('on');
+  document.querySelectorAll('.pag').forEach(p=>p.classList.remove('on'));$('pg-'+b.dataset.pg).classList.add('on');render();
+});
+function render(){
+  const ativos=db.alunos.filter(a=>a.ativo!==false);
+  const abertos=db.pagamentos.filter(p=>!p.pago);
+  const repos=db.freq.filter(f=>f.status==='falta'&&!f.reposta);
+  $('c-alunos').textContent=ativos.length; $('c-aberto').textContent=abertos.length; $('c-repo').textContent=repos.length;
+  const hj=hojeISO(), fHoje=db.freq.filter(f=>f.data===hj);
+  $('hoje').innerHTML=fHoje.length?fHoje.map(f=>{const a=db.alunos.find(x=>x.id===f.alunoId);return `<div class="item"><span class="t">${esc(a?a.nome:'Aluno')}</span> <span class="selo ${f.status==='falta'?'falta':'pago'}">${f.status==='falta'?'Falta':'Presença'}</span></div>`}).join(''):'<div class="vazio">Nenhuma aula marcada hoje. Registre na aba Frequência.</div>';
+  $('abertos').innerHTML=abertos.length?abertos.slice(0,8).map(p=>{const a=db.alunos.find(x=>x.id===p.alunoId);return `<div class="item"><div class="linha"><span class="t">${esc(a?a.nome:'Aluno')}</span><span class="selo">Em aberto</span></div><div class="d">${esc(p.mes)}</div></div>`}).join(''):'<div class="vazio">Nenhuma cobrança em aberto.</div>';
+  $('alunos').innerHTML=db.alunos.length?db.alunos.map(a=>`<div class="item"><div class="linha"><span class="t">${esc(a.nome)}</span><span class="selo">${a.ativo===false?'Inativo':'Ativo'}</span></div><div class="d">${esc(a.plano||'')} · vencimento dia ${a.venc||10}${a.dias?' · '+esc(a.dias):''}</div><div class="acoes"><button class="peq sec" onclick="abrirAluno('${a.id}')">Editar</button><button class="peq sec" onclick="alternarAluno('${a.id}')">${a.ativo===false?'Ativar':'Inativar'}</button><button class="peq sec" onclick="excluirAluno('${a.id}')">Excluir</button></div></div>`).join(''):'<div class="vazio">Nenhum aluno cadastrado ainda.</div>';
+  const prox=new Date(); prox.setMonth(prox.getMonth()+1);
+  const prev=ativos.reduce((s,a)=>s+Number(a.valor||0),0);
+  $('previsao').textContent='Previsão do próximo mês ('+(prox.getMonth()+1)+'/'+prox.getFullYear()+'): '+brl(prev);
+  $('pagamentos').innerHTML=db.pagamentos.length?[...db.pagamentos].sort((x,y)=>y.mes.localeCompare(x.mes)).map(p=>{const a=db.alunos.find(x=>x.id===p.alunoId);return `<div class="item"><div class="linha"><span class="t">${esc(a?a.nome:'Aluno')}</span><span class="selo ${p.pago?'pago':''}">${p.pago?'Pago':'Em aberto'}</span></div><div class="d">${esc(p.mes)} · ${brl(p.valor)}</div><div class="acoes"><button class="peq" onclick="alternarPag('${p.id}')">${p.pago?'Voltar p/ aberto':'Marcar como pago'}</button></div></div>`}).join(''):'<div class="vazio">Nenhuma cobrança. Use “Gerar cobranças do mês”.</div>';
+  $('freq').innerHTML=ativos.length?ativos.map(a=>{const f=db.freq.find(x=>x.alunoId===a.id&&x.data===hj);return `<div class="item"><div class="linha"><span class="t">${esc(a.nome)}</span>${f?`<span class="selo ${f.status==='falta'?'falta':'pago'}">${f.status==='falta'?'Falta':'Presença'}</span>`:''}</div><div class="acoes"><button class="peq" onclick="marcar('${a.id}','presenca')">Presença</button><button class="peq sec" onclick="marcar('${a.id}','falta')">Falta</button></div></div>`}).join(''):'<div class="vazio">Cadastre alunos primeiro.</div>';
+  $('repos').innerHTML=repos.length?repos.map(f=>{const a=db.alunos.find(x=>x.id===f.alunoId);return `<div class="item"><div class="linha"><span class="t">${esc(a?a.nome:'Aluno')}</span><span class="selo falta">Reposição pendente</span></div><div class="d">Falta em ${f.data.split('-').reverse().join('/')}</div><div class="acoes"><button class="peq" onclick="repor('${f.id}')">Marcar como reposta</button></div></div>`}).join(''):'<div class="vazio">Nenhuma reposição pendente.</div>';
+  const m=mesISO(), ent=db.caixa.filter(c=>c.mes===m&&c.tipo==='entrada').reduce((s,c)=>s+c.valor,0), sai=db.caixa.filter(c=>c.mes===m&&c.tipo==='saida').reduce((s,c)=>s+c.valor,0);
+  $('cx-in').textContent=brl(ent); $('cx-out').textContent=brl(sai);
+  $('caixa').innerHTML=db.caixa.length?[...db.caixa].sort((x,y)=>y.data.localeCompare(x.data)).slice(0,30).map(c=>`<div class="item"><div class="linha"><span class="t">${esc(c.desc)}</span><span class="selo ${c.tipo==='entrada'?'pago':'falta'}">${c.tipo==='entrada'?'+':'−'} ${brl(c.valor)}</span></div><div class="d">${c.data.split('-').reverse().join('/')}</div></div>`).join(''):'<div class="vazio">Nenhum lançamento no caixa.</div>';
+}
+function abrirAluno(id){editId=id||null;const a=db.alunos.find(x=>x.id===id);$('da-tit').textContent=a?'Editar aluno':'Novo aluno';$('a-nome').value=a?a.nome:'';$('a-tel').value=a?a.tel||'':'';$('a-plano').value=a?a.plano||'':'';$('a-valor').value=a?String(a.valor).replace('.',','):'';$('a-venc').value=a?a.venc||10:10;$('a-dias').value=a?a.dias||'':'';dlgA.showModal()}
+function salvarAluno(){const nome=$('a-nome').value.trim();if(!nome){alert('Informe o nome.');return}const dados={nome,tel:$('a-tel').value.trim(),plano:$('a-plano').value.trim(),valor:parseV($('a-valor').value),venc:parseInt($('a-venc').value)||10,dias:$('a-dias').value.trim()};if(editId){Object.assign(db.alunos.find(x=>x.id===editId),dados)}else{db.alunos.push({id:uid(),ativo:true,...dados})}dlgA.close();save()}
+function alternarAluno(id){const a=db.alunos.find(x=>x.id===id);a.ativo=a.ativo===false?true:false;save()}
+function excluirAluno(id){if(confirm('Excluir este aluno?')){db.alunos=db.alunos.filter(x=>x.id!==id);save()}}
+function gerarCobrancas(){const m=mesISO();let n=0;db.alunos.filter(a=>a.ativo!==false).forEach(a=>{if(!db.pagamentos.some(p=>p.alunoId===a.id&&p.mes===m)){db.pagamentos.push({id:uid(),alunoId:a.id,mes:m,valor:Number(a.valor||0),pago:false});n++}});alert(n?n+' cobrança(s) gerada(s) para '+m+'.':'As cobranças deste mês já foram geradas.');save()}
+function alternarPag(id){const p=db.pagamentos.find(x=>x.id===id);p.pago=!p.pago;const a=db.alunos.find(x=>x.id===p.alunoId);if(p.pago){db.caixa.push({id:uid(),tipo:'entrada',desc:'Mensalidade '+(a?a.nome:'')+' ('+p.mes+')',valor:Number(p.valor||0),data:hojeISO(),mes:mesISO(),pagId:p.id})}else{db.caixa=db.caixa.filter(c=>c.pagId!==p.id)}save()}
+function marcar(alunoId,status){const hj=hojeISO();let f=db.freq.find(x=>x.alunoId===alunoId&&x.data===hj);if(f){f.status=status;if(status==='presenca')f.reposta=true}else{db.freq.push({id:uid(),alunoId,data:hj,status,reposta:status==='presenca'})}save()}
+function repor(id){const f=db.freq.find(x=>x.id===id);f.reposta=true;save()}
+function abrirCaixa(){$('c-desc').value='';$('c-valor').value='';dlgC.showModal()}
+function salvarCaixa(){const valor=parseV($('c-valor').value);if(!valor){alert('Informe o valor.');return}db.caixa.push({id:uid(),tipo:$('c-tipo').value,desc:$('c-desc').value.trim()||'Lançamento',valor,data:hojeISO(),mes:mesISO()});dlgC.close();save()}
+const d=new Date(), dias=['domingo','segunda-feira','terça-feira','quarta-feira','quinta-feira','sexta-feira','sábado'];
+$('saud').textContent='Olá, Marleide — '+dias[d.getDay()]+', '+d.getDate()+'/'+(d.getMonth()+1);
+render();
+</script>
+</body>
+</html>
