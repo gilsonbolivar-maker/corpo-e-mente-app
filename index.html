@@ -58,6 +58,9 @@ button.sec{background:#fff;color:var(--vinho);border:1px solid var(--vinho)}
 button.peq{padding:5px 12px;font-size:12px}
 .hoje-card button{margin-top:12px}
 .item{background:#fff;border:1px solid #efe8d8;border-radius:14px;padding:12px;margin-bottom:8px;box-shadow:0 6px 14px rgba(160,130,90,.10)}
+.subtabs{display:flex;gap:8px;margin:2px 0 14px}
+.subtabs button{flex:1;padding:10px 6px;border-radius:999px;border:1.5px solid var(--vinho);background:#fff;color:var(--vinho);font-weight:700;font-size:14.5px;cursor:pointer;font-family:inherit}
+.subtabs button.on{background:var(--vinho);color:#fff}
 .item .t{font-weight:bold}
 .item .d{font-size:13px;color:var(--mut)}
 .selo{display:inline-block;font-size:11px;padding:2px 8px;border-radius:20px;background:#f6d9df;color:var(--vinho)}
@@ -90,7 +93,7 @@ dialog::backdrop{background:rgba(60,50,20,.45)}
 </head>
 <body>
 <header>
-  <div style="text-align:right;font-size:11px;color:var(--mut);margin-bottom:2px">Versão 3.1.0</div>
+  <div style="text-align:right;font-size:11px;color:var(--mut);margin-bottom:2px">Versão 3.2.0</div>
   <div id="syncStatus" style="text-align:right;font-size:11px;color:var(--oliva,#5c6247);margin-bottom:2px">☁ Conectando ao banco...</div>
   <div class="medalhao"><svg viewBox="0 0 100 100" aria-hidden="true"><g fill="none" stroke="#6b7c3f" stroke-width="3" stroke-linecap="round"><path d="M50 7a43 43 0 1 0 43 43"/><path d="M50 7a43 43 0 0 1 31 13"/></g><g fill="#6b7c3f"><ellipse cx="21" cy="29" rx="5" ry="9" transform="rotate(-35 21 29)"/><ellipse cx="15" cy="50" rx="5" ry="9" transform="rotate(-80 15 50)"/><ellipse cx="23" cy="71" rx="5" ry="9" transform="rotate(-125 23 71)"/><ellipse cx="41" cy="85" rx="5" ry="9" transform="rotate(-160 41 85)"/><ellipse cx="65" cy="85" rx="5" ry="9" transform="rotate(160 65 85)"/><ellipse cx="81" cy="69" rx="5" ry="9" transform="rotate(125 81 69)"/><ellipse cx="87" cy="46" rx="5" ry="9" transform="rotate(85 87 46)"/><ellipse cx="77" cy="25" rx="5" ry="9" transform="rotate(40 77 25)"/><ellipse cx="58" cy="13" rx="5" ry="9" transform="rotate(15 58 13)"/></g><g fill="#7a2140"><path d="M50 88l-9-6c1 5 4 8 9 9z"/><path d="M50 88l9-6c-1 5-4 8-9 9z"/><circle cx="50" cy="88" r="2.6"/></g></svg></div>
   <div class="marca">Corpo &amp; Mente</div>
@@ -123,7 +126,7 @@ dialog::backdrop{background:rgba(60,50,20,.45)}
     </div>
     <h2>Em aberto neste mês</h2>
     <div id="abertos"></div>
-    <div class="rodape">Corpo &amp; Mente — Saúde Integrativa<br>Versão 3.1.0</div>
+    <div class="rodape">Corpo &amp; Mente — Saúde Integrativa<br>Versão 3.2.0</div>
   </section>
   <!-- ALUNOS -->
   <section id="pg-alunos" class="pag">
@@ -138,13 +141,24 @@ dialog::backdrop{background:rgba(60,50,20,.45)}
   </section>
   <!-- FREQUÊNCIA -->
   <section id="pg-freq" class="pag">
-    <h2><span class="folha">❧</span> Frequência de hoje</h2>
-    <div id="freq"></div>
-    <h2><span class="folha">❧</span> Reposições pendentes</h2>
-    <div id="repos"></div>
-    <h2><span class="folha">❧</span> Histórico por dia</h2>
-    <div class="linha"><input type="date" id="histData" onchange="renderHistDia()"><button class="sec" onclick="histHoje()">Hoje</button></div>
-    <div id="histDia"></div>
+    <div class="subtabs">
+      <button id="tabHoje" class="on" onclick="abaFreq('hoje')">De hoje</button>
+      <button id="tabRepos" onclick="abaFreq('repos')">Reposições</button>
+      <button id="tabHist" onclick="abaFreq('hist')">Histórico</button>
+    </div>
+    <div id="sub-hoje">
+      <h2><span class="folha">❧</span> Frequência de hoje</h2>
+      <div id="freq"></div>
+    </div>
+    <div id="sub-repos" style="display:none">
+      <h2><span class="folha">❧</span> Reposições pendentes</h2>
+      <div id="repos"></div>
+    </div>
+    <div id="sub-hist" style="display:none">
+      <h2><span class="folha">❧</span> Histórico por dia</h2>
+      <div class="linha"><input type="date" id="histData" onchange="renderHistDia()"><button class="sec" onclick="histHoje()">Hoje</button></div>
+      <div id="histDia"></div>
+    </div>
   </section>
   <!-- FINANCEIRO -->
   <section id="pg-caixa" class="pag">
@@ -166,7 +180,7 @@ dialog::backdrop{background:rgba(60,50,20,.45)}
     <div class="graf"><h3>Cobranças do mês</h3><div class="sub2">Quanto das mensalidades já foi pago e quanto falta.</div><div id="graf-cobr"></div></div>
     <h2><span class="folha">❧</span> Movimentações</h2>
     <div id="caixa"></div>
-    <div class="rodape">Versão 3.1.0</div>
+    <div class="rodape">Versão 3.2.0</div>
   </section>
 <dialog id="dlg-det">
   <h2 id="det-tit">Detalhes</h2>
@@ -248,6 +262,13 @@ function renderHistDia(){
   $('histDia').innerHTML=regs.length?regs.map(f=>`<div class="item"><div class="linha"><span class="t">${esc(nomeDe(f.alunoId))}</span><span class="selo ${f.status==='falta'?'falta':'pago'}">${f.status==='falta'?'Falta':'Presença'}</span></div><div class="d">${f.origem==='checkin'?'Marcada pela aluna (check-in)':'Marcada no painel'}${f.reposta?' · reposição feita':''}${f.reposicaoAgendada?' · reposição agendada p/ '+fmtData(f.reposicaoAgendada):''}</div></div>`).join(''):'<div class="vazio">Nenhuma marcação neste dia.</div>';
 }
 function histHoje(){$('histData').value=hojeISO();renderHistDia()}
+function abaFreq(q){
+  ['hoje','repos','hist'].forEach(k=>{
+    $('sub-'+k).style.display=(k===q)?'':'none';
+    $('tab'+k.charAt(0).toUpperCase()+k.slice(1)).classList.toggle('on',k===q);
+  });
+  window.scrollTo(0,0);
+}
 function verHistorico(id){
   const a=db.alunos.find(x=>x.id===id); if(!a)return;
   const regs=db.freq.filter(f=>f.alunoId===id).slice().sort((x,y)=>String(y.data).localeCompare(String(x.data)));
@@ -392,6 +413,7 @@ function render(){
   $('pagamentos').innerHTML=db.pagamentos.length?[...db.pagamentos].sort((x,y)=>y.mes.localeCompare(x.mes)).map(p=>{const a=db.alunos.find(x=>x.id===p.alunoId);return `<div class="item"><div class="linha"><span class="t">${esc(a?a.nome:'Aluno')}</span><span class="selo ${p.pago?'pago':''}">${p.pago?'Pago':'Em aberto'}</span></div><div class="d">${esc(p.mes)} · ${brl(p.valor)}</div><div class="acoes"><button class="peq" onclick="alternarPag('${p.id}')">${p.pago?'Voltar p/ aberto':'Marcar como pago'}</button></div></div>`}).join(''):'<div class="vazio">Nenhuma cobrança. Use “Gerar cobranças do mês”.</div>';
   $('freq').innerHTML=ativos.length?ativos.map(a=>{const f=db.freq.find(x=>x.alunoId===a.id&&x.data===hj);return `<div class="item"><div class="linha"><span class="t">${esc(a.nome)}</span>${f?`<span class="selo ${f.status==='falta'?'falta':'pago'}">${f.status==='falta'?'Falta':'Presença'}</span>`:''}</div><div class="acoes"><button class="peq" onclick="marcar('${a.id}','presenca')">Presença</button><button class="peq sec" onclick="marcar('${a.id}','falta')">Falta</button></div></div>`}).join(''):'<div class="vazio">Cadastre alunos primeiro.</div>';
   const repos=db.freq.filter(f=>f.status==='falta'&&!f.reposta);
+  const tabR=$('tabRepos'); if(tabR)tabR.textContent='Reposições'+(repos.length?' ('+repos.length+')':'');
   $('repos').innerHTML=repos.length?repos.map(f=>{const a=db.alunos.find(x=>x.id===f.alunoId);return `<div class="item"><div class="linha"><span class="t">${esc(a?a.nome:'Aluno')}</span><span class="selo falta">Reposição pendente</span></div><div class="d">Falta em ${f.data.split('-').reverse().join('/')}</div><div class="acoes"><button class="peq" onclick="repor('${f.id}')">Marcar reposição feita</button><button class="peq sec" onclick="agendarReposicao('${f.id}')">Agendar reposição</button></div></div>`}).join(''):'<div class="vazio">Nenhuma reposição pendente.</div>';
   renderHistDia();
   renderFin();
