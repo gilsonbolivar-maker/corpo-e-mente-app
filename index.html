@@ -90,7 +90,7 @@ dialog::backdrop{background:rgba(60,50,20,.45)}
 </head>
 <body>
 <header>
-  <div style="text-align:right;font-size:11px;color:var(--mut);margin-bottom:2px">Versão 3.0.0</div>
+  <div style="text-align:right;font-size:11px;color:var(--mut);margin-bottom:2px">Versão 3.0.1</div>
   <div id="syncStatus" style="text-align:right;font-size:11px;color:var(--oliva,#5c6247);margin-bottom:2px">☁ Conectando ao banco...</div>
   <div class="medalhao"><svg viewBox="0 0 100 100" aria-hidden="true"><g fill="none" stroke="#6b7c3f" stroke-width="3" stroke-linecap="round"><path d="M50 7a43 43 0 1 0 43 43"/><path d="M50 7a43 43 0 0 1 31 13"/></g><g fill="#6b7c3f"><ellipse cx="21" cy="29" rx="5" ry="9" transform="rotate(-35 21 29)"/><ellipse cx="15" cy="50" rx="5" ry="9" transform="rotate(-80 15 50)"/><ellipse cx="23" cy="71" rx="5" ry="9" transform="rotate(-125 23 71)"/><ellipse cx="41" cy="85" rx="5" ry="9" transform="rotate(-160 41 85)"/><ellipse cx="65" cy="85" rx="5" ry="9" transform="rotate(160 65 85)"/><ellipse cx="81" cy="69" rx="5" ry="9" transform="rotate(125 81 69)"/><ellipse cx="87" cy="46" rx="5" ry="9" transform="rotate(85 87 46)"/><ellipse cx="77" cy="25" rx="5" ry="9" transform="rotate(40 77 25)"/><ellipse cx="58" cy="13" rx="5" ry="9" transform="rotate(15 58 13)"/></g><g fill="#7a2140"><path d="M50 88l-9-6c1 5 4 8 9 9z"/><path d="M50 88l9-6c-1 5-4 8-9 9z"/><circle cx="50" cy="88" r="2.6"/></g></svg></div>
   <div class="marca">Corpo &amp; Mente</div>
@@ -123,7 +123,7 @@ dialog::backdrop{background:rgba(60,50,20,.45)}
     </div>
     <h2>Em aberto neste mês</h2>
     <div id="abertos"></div>
-    <div class="rodape">Corpo &amp; Mente — Saúde Integrativa<br>Versão 3.0.0</div>
+    <div class="rodape">Corpo &amp; Mente — Saúde Integrativa<br>Versão 3.0.1</div>
   </section>
   <!-- ALUNOS -->
   <section id="pg-alunos" class="pag">
@@ -163,7 +163,7 @@ dialog::backdrop{background:rgba(60,50,20,.45)}
     <div class="graf"><h3>Cobranças do mês</h3><div class="sub2">Quanto das mensalidades já foi pago e quanto falta.</div><div id="graf-cobr"></div></div>
     <h2><span class="folha">❧</span> Movimentações</h2>
     <div id="caixa"></div>
-    <div class="rodape">Versão 3.0.0</div>
+    <div class="rodape">Versão 3.0.1</div>
   </section>
 <dialog id="dlg-det">
   <h2 id="det-tit">Detalhes</h2>
@@ -240,9 +240,10 @@ const SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZ
 let nuvemOk=false, sincronizando=false, syncTimer=null;
 function setSync(t){const e=document.getElementById('syncStatus');if(e)e.textContent=t}
 function sbH(extra){return Object.assign({'apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY,'Content-Type':'application/json'},extra||{})}
-async function sbGet(tab){const r=await fetch(SB_URL+'/'+tab+'?select=*',{headers:sbH()});if(!r.ok)throw new Error(tab);return r.json()}
-async function sbUpsert(tab,rows){if(!rows.length)return;const r=await fetch(SB_URL+'/'+tab+'?on_conflict=id',{method:'POST',headers:sbH({'Prefer':'resolution=merge-duplicates,return=minimal'}),body:JSON.stringify(rows)});if(!r.ok)throw new Error('upsert '+tab)}
-async function sbDelStale(tab,manter){const atual=await sbGet(tab);const ids=new Set(manter);const velhos=atual.filter(x=>!ids.has(x.id)).map(x=>x.id);if(velhos.length){const r=await fetch(SB_URL+'/'+tab+'?id=in.('+velhos.map(encodeURIComponent).join(',')+')',{method:'DELETE',headers:sbH()});if(!r.ok)throw new Error('del '+tab)}}
+function sbFetch(url,op){const c=new AbortController();const t=setTimeout(()=>c.abort(),15000);return fetch(url,Object.assign({},op||{},{signal:c.signal})).finally(()=>clearTimeout(t))}
+async function sbGet(tab){const r=await sbFetch(SB_URL+'/'+tab+'?select=*',{headers:sbH()});if(!r.ok)throw new Error('HTTP '+r.status+' em '+tab);return r.json()}
+async function sbUpsert(tab,rows){if(!rows.length)return;const r=await sbFetch(SB_URL+'/'+tab+'?on_conflict=id',{method:'POST',headers:sbH({'Prefer':'resolution=merge-duplicates,return=minimal'}),body:JSON.stringify(rows)});if(!r.ok)throw new Error('HTTP '+r.status+' ao gravar '+tab)}
+async function sbDelStale(tab,manter){const atual=await sbGet(tab);const ids=new Set(manter);const velhos=atual.filter(x=>!ids.has(x.id)).map(x=>x.id);if(velhos.length){const r=await sbFetch(SB_URL+'/'+tab+'?id=in.('+velhos.map(encodeURIComponent).join(',')+')',{method:'DELETE',headers:sbH()});if(!r.ok)throw new Error('HTTP '+r.status+' ao apagar '+tab)}}
 const alunoParaNuvem=a=>({id:a.id,nome:a.nome,whats:a.tel||null,plano:a.plano||null,venc:a.vencData||null,valor:Number(a.valor||0),dias:a.dias||null,horario:a.hora||null,ativo:a.ativo!==false});
 const alunoDaNuvem=c=>({id:c.id,nome:c.nome,tel:c.whats||'',plano:c.plano||'',valor:Number(c.valor||0),vencData:c.venc||'',venc:c.venc?parseInt(String(c.venc).slice(8,10),10):10,dias:c.dias||'',hora:c.horario||'',ativo:c.ativo!==false});
 const pagParaNuvem=p=>({id:p.id,aluno_id:p.alunoId,mes:p.mes,valor:Number(p.valor||0),pago:!!p.pago});
@@ -267,7 +268,7 @@ async function sincronizar(){
     await sbDelStale('cm_caixa',db.caixa.map(c=>c.id));
     await sbDelStale('cm_alunos',db.alunos.map(a=>a.id));
     const d=new Date();setSync('☁ Sincronizado às '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'));
-  }catch(e){setSync('⚠ Sem conexão — salvo neste aparelho')}
+  }catch(e){setSync('⚠ Sem conexão — salvo neste aparelho ('+((e&&e.message)||'erro')+')')}
   sincronizando=false;
 }
 async function carregarNuvem(){
@@ -284,7 +285,7 @@ carregarNuvem();
     render();
     setSync('☁ Conectado ao banco do estúdio');
     sincronizar();
-  }catch(e){setSync('⚠ Modo aparelho — sem conexão com o banco')}
+  }catch(e){setSync('⚠ Sem conexão com o banco ('+(e&&e.name==='AbortError'?'demorou demais':(e&&e.message)||'erro')+') — dados só neste aparelho')}
 }
 function enviarAcesso(id){
   const a=db.alunos.find(x=>x.id===id);if(!a)return;
