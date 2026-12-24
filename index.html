@@ -93,7 +93,7 @@ dialog::backdrop{background:rgba(60,50,20,.45)}
 </head>
 <body>
 <header>
-  <div style="text-align:right;font-size:11px;color:var(--mut);margin-bottom:2px">Versão 3.3.0</div>
+  <div style="text-align:right;font-size:11px;color:var(--mut);margin-bottom:2px">Versão 3.4.0</div>
   <div id="syncStatus" style="text-align:right;font-size:11px;color:var(--oliva,#5c6247);margin-bottom:2px">☁ Conectando ao banco...</div>
   <div class="medalhao"><svg viewBox="0 0 100 100" aria-hidden="true"><g fill="none" stroke="#6b7c3f" stroke-width="3" stroke-linecap="round"><path d="M50 7a43 43 0 1 0 43 43"/><path d="M50 7a43 43 0 0 1 31 13"/></g><g fill="#6b7c3f"><ellipse cx="21" cy="29" rx="5" ry="9" transform="rotate(-35 21 29)"/><ellipse cx="15" cy="50" rx="5" ry="9" transform="rotate(-80 15 50)"/><ellipse cx="23" cy="71" rx="5" ry="9" transform="rotate(-125 23 71)"/><ellipse cx="41" cy="85" rx="5" ry="9" transform="rotate(-160 41 85)"/><ellipse cx="65" cy="85" rx="5" ry="9" transform="rotate(160 65 85)"/><ellipse cx="81" cy="69" rx="5" ry="9" transform="rotate(125 81 69)"/><ellipse cx="87" cy="46" rx="5" ry="9" transform="rotate(85 87 46)"/><ellipse cx="77" cy="25" rx="5" ry="9" transform="rotate(40 77 25)"/><ellipse cx="58" cy="13" rx="5" ry="9" transform="rotate(15 58 13)"/></g><g fill="#7a2140"><path d="M50 88l-9-6c1 5 4 8 9 9z"/><path d="M50 88l9-6c-1 5-4 8-9 9z"/><circle cx="50" cy="88" r="2.6"/></g></svg></div>
   <div class="marca">Corpo &amp; Mente</div>
@@ -124,9 +124,7 @@ dialog::backdrop{background:rgba(60,50,20,.45)}
       <div id="hoje"></div>
       <button onclick="irPara('freq')">Marcar frequência de hoje</button>
     </div>
-    <h2>Em aberto neste mês</h2>
-    <div id="abertos"></div>
-    <div class="rodape">Corpo &amp; Mente — Saúde Integrativa<br>Versão 3.3.0</div>
+    <div class="rodape">Corpo &amp; Mente — Saúde Integrativa<br>Versão 3.4.0</div>
   </section>
   <!-- ALUNOS -->
   <section id="pg-alunos" class="pag">
@@ -169,6 +167,11 @@ dialog::backdrop{background:rgba(60,50,20,.45)}
       <div class="mes" id="fin-mes">dezembro de 2026</div>
       <button class="seta d" onclick="mudarMesFin(1)" aria-label="Próximo mês">›</button>
     </div>
+    <div class="subtabs">
+      <button id="tabFinResumo" class="on" onclick="abaFin('resumo')">Resumo</button>
+      <button id="tabFinAberto" onclick="abaFin('aberto')">Em aberto</button>
+    </div>
+    <div id="subfin-resumo">
     <div class="fin-cards">
       <div class="card" style="cursor:pointer" onclick="mostrarDetalhes('recebido')"><b id="fin-rec" style="color:var(--ok)">R$ 0</b><span>Recebido</span></div>
       <div class="card c2" style="cursor:pointer" onclick="mostrarDetalhes('areceber')"><b id="fin-arec">R$ 0</b><span>A receber (em aberto)</span></div>
@@ -180,7 +183,12 @@ dialog::backdrop{background:rgba(60,50,20,.45)}
     <div class="graf"><h3>Cobranças do mês</h3><div class="sub2">Quanto das mensalidades já foi pago e quanto falta.</div><div id="graf-cobr"></div></div>
     <h2><span class="folha">❧</span> Movimentações</h2>
     <div id="caixa"></div>
-    <div class="rodape">Versão 3.3.0</div>
+    </div>
+    <div id="subfin-aberto" style="display:none">
+      <h2><span class="folha">❧</span> Cobranças em aberto do mês</h2>
+      <div id="finAbertos"></div>
+    </div>
+    <div class="rodape">Versão 3.4.0</div>
   </section>
 <dialog id="dlg-det">
   <h2 id="det-tit">Detalhes</h2>
@@ -360,6 +368,13 @@ function irPara(pg){
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>irPara(b.dataset.pg));
 function mudarMes(d){mesResumo.setMonth(mesResumo.getMonth()+d);render()}
 function mudarMesFin(d){mesFin.setMonth(mesFin.getMonth()+d);render()}
+function abaFin(q){
+  $('subfin-resumo').style.display=(q==='resumo')?'':'none';
+  $('subfin-aberto').style.display=(q==='aberto')?'':'none';
+  $('tabFinResumo').classList.toggle('on',q==='resumo');
+  $('tabFinAberto').classList.toggle('on',q==='aberto');
+  window.scrollTo(0,0);
+}
 function renderFin(){
   const chave=mesFin.getFullYear()+'-'+String(mesFin.getMonth()+1).padStart(2,'0');
   $('fin-mes').textContent=mesesBR[mesFin.getMonth()]+' de '+mesFin.getFullYear();
@@ -379,6 +394,10 @@ function renderFin(){
     let rot='';[1,Math.ceil(dias/2),dias].forEach(d=>{rot+='<text x="'+((d-0.5)*bw)+'" y="106" font-size="8" fill="#8a8272" text-anchor="middle">'+d+'</text>'});
     $('graf-receita').innerHTML='<svg viewBox="0 0 320 110" style="width:100%"><line x1="0" y1="92" x2="320" y2="92" stroke="#e7ddc8"/>'+bars+rot+'</svg><div class="sub2" style="text-align:center">Total recebido: '+brl(ent)+'</div>';
   }
+  const abertosFin=db.pagamentos.filter(p=>p.mes===chave&&!p.pago);
+  const tabFA=$('tabFinAberto'); if(tabFA)tabFA.textContent='Em aberto'+(abertosFin.length?' ('+abertosFin.length+')':'');
+  const finAb=$('finAbertos');
+  if(finAb)finAb.innerHTML=abertosFin.length?abertosFin.map(p=>{const a=db.alunos.find(x=>x.id===p.alunoId);return `<div class="item"><div class="linha"><span class="t">${esc(a?a.nome:'Aluno')}</span><span class="selo">Em aberto</span></div><div class="d">${brl(p.valor)}</div><div class="acoes"><button class="peq" onclick="alternarPag('${p.id}')">Marcar como pago</button></div></div>`}).join(''):'<div class="vazio">Nenhuma cobrança em aberto neste mês.</div>';
   const pags=db.pagamentos.filter(p=>p.mes===chave);
   const pago=pags.filter(p=>p.pago).reduce((s,p)=>s+Number(p.valor||0),0), aberto=pags.filter(p=>!p.pago).reduce((s,p)=>s+Number(p.valor||0),0), tot=pago+aberto;
   if(tot<=0){$('graf-cobr').innerHTML='<div class="vazio">Nenhuma cobrança neste mês. Gere em Pagamentos.</div>'}
@@ -403,9 +422,6 @@ function render(){
   $('hoje-data').textContent=dias[d.getDay()]+', '+String(d.getDate()).padStart(2,'0')+'/'+mesesCurto[d.getMonth()]+'/'+d.getFullYear();
   const itemHoje=f=>{const a=db.alunos.find(x=>x.id===f.alunoId);return `<div class="item"><span class="t">${esc(a?a.nome:'Aluno')}</span> <span class="selo ${f.status==='falta'?'falta':'pago'}">${f.status==='falta'?'Falta':'Presença'}</span></div>`};
   $('hoje').innerHTML=fHoje.length?'<div class="rolavel">'+fHoje.map(itemHoje).join('')+'</div>':'<div class="txt">Nenhuma presença marcada para hoje ainda.</div>';
-  const abertosMes=db.pagamentos.filter(p=>!p.pago&&p.mes===mesISO());
-  const itemAberto=p=>{const a=db.alunos.find(x=>x.id===p.alunoId);return `<div class="item"><div class="linha"><span class="t">${esc(a?a.nome:'Aluno')}</span><span class="selo">Em aberto</span></div><div class="d">${brl(p.valor)}</div></div>`};
-  $('abertos').innerHTML=abertosMes.length?'<div class="rolavel">'+abertosMes.map(itemAberto).join('')+'</div>':'<div class="vazio-card">'+GUIRLANDA+'Nenhuma cobrança em aberto neste mês.</div>';
   $('alunos').innerHTML=db.alunos.length?db.alunos.map(a=>`<div class="item"><div class="linha"><span class="t">${esc(a.nome)}</span><span class="selo">${a.ativo===false?'Inativo':'Ativo'}</span></div><div class="d">${esc(a.plano||'')} · vencimento ${a.vencData?a.vencData.split('-').reverse().join('/'):'dia '+(a.venc||10)}${a.dias?' · '+esc(a.dias):''}</div><div class="acoes"><button class="peq sec" onclick="enviarAcesso('${a.id}')">Acesso</button><button class="peq sec" onclick="verHistorico('${a.id}')">Histórico</button><button class="peq sec" onclick="abrirAluno('${a.id}')">Editar</button><button class="peq sec" onclick="alternarAluno('${a.id}')">${a.ativo===false?'Ativar':'Inativar'}</button><button class="peq sec" onclick="excluirAluno('${a.id}')">Excluir</button></div></div>`).join(''):'<div class="vazio">Nenhum aluno cadastrado ainda.</div>';
   const prox=new Date(); prox.setMonth(prox.getMonth()+1);
   const prev=ativos.reduce((s,a)=>s+Number(a.valor||0),0);
