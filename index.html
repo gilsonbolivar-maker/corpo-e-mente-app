@@ -90,7 +90,8 @@ dialog::backdrop{background:rgba(60,50,20,.45)}
 </head>
 <body>
 <header>
-  <div style="text-align:right;font-size:11px;color:var(--mut);margin-bottom:2px">Versão 2.2.6</div>
+  <div style="text-align:right;font-size:11px;color:var(--mut);margin-bottom:2px">Versão 3.0.0</div>
+  <div id="syncStatus" style="text-align:right;font-size:11px;color:var(--oliva,#5c6247);margin-bottom:2px">☁ Conectando ao banco...</div>
   <div class="medalhao"><svg viewBox="0 0 100 100" aria-hidden="true"><g fill="none" stroke="#6b7c3f" stroke-width="3" stroke-linecap="round"><path d="M50 7a43 43 0 1 0 43 43"/><path d="M50 7a43 43 0 0 1 31 13"/></g><g fill="#6b7c3f"><ellipse cx="21" cy="29" rx="5" ry="9" transform="rotate(-35 21 29)"/><ellipse cx="15" cy="50" rx="5" ry="9" transform="rotate(-80 15 50)"/><ellipse cx="23" cy="71" rx="5" ry="9" transform="rotate(-125 23 71)"/><ellipse cx="41" cy="85" rx="5" ry="9" transform="rotate(-160 41 85)"/><ellipse cx="65" cy="85" rx="5" ry="9" transform="rotate(160 65 85)"/><ellipse cx="81" cy="69" rx="5" ry="9" transform="rotate(125 81 69)"/><ellipse cx="87" cy="46" rx="5" ry="9" transform="rotate(85 87 46)"/><ellipse cx="77" cy="25" rx="5" ry="9" transform="rotate(40 77 25)"/><ellipse cx="58" cy="13" rx="5" ry="9" transform="rotate(15 58 13)"/></g><g fill="#7a2140"><path d="M50 88l-9-6c1 5 4 8 9 9z"/><path d="M50 88l9-6c-1 5-4 8-9 9z"/><circle cx="50" cy="88" r="2.6"/></g></svg></div>
   <div class="marca">Corpo &amp; Mente</div>
   <div class="sub">Saúde Integrativa</div>
@@ -122,7 +123,7 @@ dialog::backdrop{background:rgba(60,50,20,.45)}
     </div>
     <h2>Em aberto neste mês</h2>
     <div id="abertos"></div>
-    <div class="rodape">Corpo &amp; Mente — Saúde Integrativa<br>Versão 2.2.6</div>
+    <div class="rodape">Corpo &amp; Mente — Saúde Integrativa<br>Versão 3.0.0</div>
   </section>
   <!-- ALUNOS -->
   <section id="pg-alunos" class="pag">
@@ -162,7 +163,7 @@ dialog::backdrop{background:rgba(60,50,20,.45)}
     <div class="graf"><h3>Cobranças do mês</h3><div class="sub2">Quanto das mensalidades já foi pago e quanto falta.</div><div id="graf-cobr"></div></div>
     <h2><span class="folha">❧</span> Movimentações</h2>
     <div id="caixa"></div>
-    <div class="rodape">Versão 2.2.6</div>
+    <div class="rodape">Versão 3.0.0</div>
   </section>
 <dialog id="dlg-det">
   <h2 id="det-tit">Detalhes</h2>
@@ -231,7 +232,69 @@ const mesISO=()=>hojeISO().slice(0,7);
 const brl=v=>'R$ '+Number(v||0).toFixed(2).replace('.',',').replace(/\B(?=(\d{3})+(?!\d))/g,'.');
 const parseV=s=>{s=String(s||'').replace(/[^\d,.-]/g,'').replace(/\./g,'').replace(',','.');const n=parseFloat(s);return isNaN(n)?0:n};
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
-function save(){localStorage.setItem(K,JSON.stringify(db));render()}
+function save(){localStorage.setItem(K,JSON.stringify(db));render();agendaSync()}
+
+/* ===== Ligação com o banco (Supabase do estúdio) ===== */
+const SB_URL='https://cjljqjzpzuyiovgmhfij.supabase.co/rest/v1';
+const SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNqbGpxanpwenV5aW92Z21oZmlqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgxMjczNzEsImV4cCI6MjExMzcwMzM3MX0.07c3NR1FexE2kA9qz0UWMf1ZrHzcVxsYJnDrjUqRmGE';
+let nuvemOk=false, sincronizando=false, syncTimer=null;
+function setSync(t){const e=document.getElementById('syncStatus');if(e)e.textContent=t}
+function sbH(extra){return Object.assign({'apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY,'Content-Type':'application/json'},extra||{})}
+async function sbGet(tab){const r=await fetch(SB_URL+'/'+tab+'?select=*',{headers:sbH()});if(!r.ok)throw new Error(tab);return r.json()}
+async function sbUpsert(tab,rows){if(!rows.length)return;const r=await fetch(SB_URL+'/'+tab+'?on_conflict=id',{method:'POST',headers:sbH({'Prefer':'resolution=merge-duplicates,return=minimal'}),body:JSON.stringify(rows)});if(!r.ok)throw new Error('upsert '+tab)}
+async function sbDelStale(tab,manter){const atual=await sbGet(tab);const ids=new Set(manter);const velhos=atual.filter(x=>!ids.has(x.id)).map(x=>x.id);if(velhos.length){const r=await fetch(SB_URL+'/'+tab+'?id=in.('+velhos.map(encodeURIComponent).join(',')+')',{method:'DELETE',headers:sbH()});if(!r.ok)throw new Error('del '+tab)}}
+const alunoParaNuvem=a=>({id:a.id,nome:a.nome,whats:a.tel||null,plano:a.plano||null,venc:a.vencData||null,valor:Number(a.valor||0),dias:a.dias||null,horario:a.hora||null,ativo:a.ativo!==false});
+const alunoDaNuvem=c=>({id:c.id,nome:c.nome,tel:c.whats||'',plano:c.plano||'',valor:Number(c.valor||0),vencData:c.venc||'',venc:c.venc?parseInt(String(c.venc).slice(8,10),10):10,dias:c.dias||'',hora:c.horario||'',ativo:c.ativo!==false});
+const pagParaNuvem=p=>({id:p.id,aluno_id:p.alunoId,mes:p.mes,valor:Number(p.valor||0),pago:!!p.pago});
+const pagDaNuvem=c=>({id:c.id,alunoId:c.aluno_id,mes:c.mes,valor:Number(c.valor||0),pago:!!c.pago});
+const freqParaNuvem=f=>({id:f.id,aluno_id:f.alunoId,data:f.data,status:f.status==='presenca'?'presente':f.status,reposta:!!f.reposta,reposicao_agendada:f.reposicaoAgendada||null,origem:f.origem||'manual'});
+const freqDaNuvem=c=>({id:c.id,alunoId:c.aluno_id,data:c.data,status:c.status==='presente'?'presenca':c.status,reposta:!!c.reposta,reposicaoAgendada:c.reposicao_agendada||'',origem:c.origem||'manual'});
+const caixaParaNuvem=c=>({id:c.id,mes:c.mes,data:c.data,tipo:c.tipo,descr:c.desc||'',valor:Number(c.valor||0),pag_id:c.pagId||null,reposta_para:c.repostaPara||null});
+const caixaDaNuvem=c=>{const o={id:c.id,mes:c.mes,data:c.data,tipo:c.tipo,desc:c.descr||'',valor:Number(c.valor||0)};if(c.pag_id)o.pagId=c.pag_id;if(c.reposta_para)o.repostaPara=c.reposta_para;return o};
+function agendaSync(){if(!nuvemOk)return;clearTimeout(syncTimer);syncTimer=setTimeout(sincronizar,900)}
+async function sincronizar(){
+  if(!nuvemOk||sincronizando)return;sincronizando=true;
+  try{
+    const idsA=new Set(db.alunos.map(a=>a.id));
+    const pagsOk=db.pagamentos.filter(p=>idsA.has(p.alunoId));
+    const freqOk=db.freq.filter(f=>idsA.has(f.alunoId));
+    await sbUpsert('cm_alunos',db.alunos.map(alunoParaNuvem));
+    await sbUpsert('cm_pagamentos',pagsOk.map(pagParaNuvem));
+    await sbUpsert('cm_freq',freqOk.map(freqParaNuvem));
+    await sbUpsert('cm_caixa',db.caixa.map(caixaParaNuvem));
+    await sbDelStale('cm_pagamentos',pagsOk.map(p=>p.id));
+    await sbDelStale('cm_freq',freqOk.map(f=>f.id));
+    await sbDelStale('cm_caixa',db.caixa.map(c=>c.id));
+    await sbDelStale('cm_alunos',db.alunos.map(a=>a.id));
+    const d=new Date();setSync('☁ Sincronizado às '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'));
+  }catch(e){setSync('⚠ Sem conexão — salvo neste aparelho')}
+  sincronizando=false;
+}
+async function carregarNuvem(){
+  const local={alunos:db.alunos||[],pagamentos:db.pagamentos||[],freq:db.freq||[],caixa:db.caixa||[],marcacoes:db.marcacoes||[]};
+  try{
+    const [al,pg,fr,cx]=await Promise.all([sbGet('cm_alunos'),sbGet('cm_pagamentos'),sbGet('cm_freq'),sbGet('cm_caixa')]);
+    const uniao=(nuvem,loc)=>{const ids=new Set(nuvem.map(x=>x.id));return nuvem.concat(loc.filter(x=>!ids.has(x.id)))};
+    db={alunos:uniao(al.map(alunoDaNuvem),local.alunos),pagamentos:uniao(pg.map(pagDaNuvem),local.pagamentos),freq:uniao(fr.map(freqDaNuvem),local.freq),caixa:uniao(cx.map(caixaDaNuvem),local.caixa),marcacoes:local.marcacoes};
+    nuvemOk=true;
+    localStorage.setItem(K,JSON.stringify(db));
+    autoGerar();
+carregarNuvem();
+    localStorage.setItem(K,JSON.stringify(db));
+    render();
+    setSync('☁ Conectado ao banco do estúdio');
+    sincronizar();
+  }catch(e){setSync('⚠ Modo aparelho — sem conexão com o banco')}
+}
+function enviarAcesso(id){
+  const a=db.alunos.find(x=>x.id===id);if(!a)return;
+  const link='https://corpo-e-mente-i1i.pages.dev/checkin?a='+a.id;
+  const msg='Olá, '+a.nome+'! Este é o seu link pessoal de check-in da Corpo & Mente: '+link+' — toque nele ao chegar para a aula e crie seu PIN de 4 dígitos no primeiro acesso.';
+  const tel=(a.tel||'').replace(/\D/g,'');
+  if(tel.length>=10){window.open('https://wa.me/55'+tel+'?text='+encodeURIComponent(msg),'_blank')}
+  else{prompt('Link de acesso de '+a.nome+' (copie e envie a ela):',link)}
+}
+
 function esc(s){return String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
 function irPara(pg){
   document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x.dataset.pg===pg));
@@ -287,7 +350,7 @@ function render(){
   const abertosMes=db.pagamentos.filter(p=>!p.pago&&p.mes===mesISO());
   const itemAberto=p=>{const a=db.alunos.find(x=>x.id===p.alunoId);return `<div class="item"><div class="linha"><span class="t">${esc(a?a.nome:'Aluno')}</span><span class="selo">Em aberto</span></div><div class="d">${brl(p.valor)}</div></div>`};
   $('abertos').innerHTML=abertosMes.length?'<div class="rolavel">'+abertosMes.map(itemAberto).join('')+'</div>':'<div class="vazio-card">'+GUIRLANDA+'Nenhuma cobrança em aberto neste mês.</div>';
-  $('alunos').innerHTML=db.alunos.length?db.alunos.map(a=>`<div class="item"><div class="linha"><span class="t">${esc(a.nome)}</span><span class="selo">${a.ativo===false?'Inativo':'Ativo'}</span></div><div class="d">${esc(a.plano||'')} · vencimento ${a.vencData?a.vencData.split('-').reverse().join('/'):'dia '+(a.venc||10)}${a.dias?' · '+esc(a.dias):''}</div><div class="acoes"><button class="peq sec" onclick="abrirAluno('${a.id}')">Editar</button><button class="peq sec" onclick="alternarAluno('${a.id}')">${a.ativo===false?'Ativar':'Inativar'}</button><button class="peq sec" onclick="excluirAluno('${a.id}')">Excluir</button></div></div>`).join(''):'<div class="vazio">Nenhum aluno cadastrado ainda.</div>';
+  $('alunos').innerHTML=db.alunos.length?db.alunos.map(a=>`<div class="item"><div class="linha"><span class="t">${esc(a.nome)}</span><span class="selo">${a.ativo===false?'Inativo':'Ativo'}</span></div><div class="d">${esc(a.plano||'')} · vencimento ${a.vencData?a.vencData.split('-').reverse().join('/'):'dia '+(a.venc||10)}${a.dias?' · '+esc(a.dias):''}</div><div class="acoes"><button class="peq sec" onclick="enviarAcesso('${a.id}')">Acesso</button><button class="peq sec" onclick="abrirAluno('${a.id}')">Editar</button><button class="peq sec" onclick="alternarAluno('${a.id}')">${a.ativo===false?'Ativar':'Inativar'}</button><button class="peq sec" onclick="excluirAluno('${a.id}')">Excluir</button></div></div>`).join(''):'<div class="vazio">Nenhum aluno cadastrado ainda.</div>';
   const prox=new Date(); prox.setMonth(prox.getMonth()+1);
   const prev=ativos.reduce((s,a)=>s+Number(a.valor||0),0);
   $('previsao').textContent='Previsibilidade do próximo mês ('+(prox.getMonth()+1)+'/'+prox.getFullYear()+'): '+brl(prev)+' a receber dos alunos ativos.';
@@ -336,7 +399,7 @@ function mostrarDetalhesInicio(tipo){
 }
 function abrirCaixa(){$('c-desc').value='';$('c-valor').value='';dlgC.showModal()}
 function salvarCaixa(){const valor=parseV($('c-valor').value);if(!valor){alert('Informe o valor.');return}db.caixa.push({id:uid(),tipo:$('c-tipo').value,desc:$('c-desc').value.trim()||'Lançamento',valor,data:hojeISO(),mes:mesISO()});dlgC.close();save()}
-function autoGerar(){const m=mesISO();let mudou=false;db.alunos.filter(a=>a.ativo!==false).forEach(a=>{if(!db.pagamentos.some(p=>p.alunoId===a.id&&p.mes===m)){db.pagamentos.push({id:uid(),alunoId:a.id,mes:m,valor:Number(a.valor||0),pago:false});mudou=true}});if(mudou)localStorage.setItem(K,JSON.stringify(db))}
+function autoGerar(){const m=mesISO();let mudou=false;db.alunos.filter(a=>a.ativo!==false).forEach(a=>{if(!db.pagamentos.some(p=>p.alunoId===a.id&&p.mes===m)){db.pagamentos.push({id:uid(),alunoId:a.id,mes:m,valor:Number(a.valor||0),pago:false});mudou=true}});if(mudou){localStorage.setItem(K,JSON.stringify(db));agendaSync()}}
 autoGerar();
 render();
 if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}
